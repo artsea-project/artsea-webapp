@@ -51,9 +51,10 @@ function GalleryMedia({
                     preload="metadata"
                     muted
                     playsInline
-                    aria-label={photo.alt}
+                    aria-hidden="true"
                     className={mediaClassName}
                 />
+                <span className="sr-only">{photo.alt}</span>
                 {!hidePlayBadge && (
                     <span
                         aria-hidden="true"
