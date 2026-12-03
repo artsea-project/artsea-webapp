@@ -138,3 +138,77 @@ database for these tests. To start from an empty database, run
   `fix(header): align nav items`.
 - CI checks commit messages, the PR title, formatting, lint, types and tests, so run those locally
   before pushing.
+
+## Production deployment
+
+Production uses Docker Compose for three containers: Caddy, the app, and PostgreSQL. Caddy
+obtains and renews HTTPS certificates automatically. Docker volumes hold the certificates and
+database; the app has no persistent volume. You don't need a provider-specific load balancer
+or a host installation of Caddy, Node.js, or PostgreSQL.
+
+1. Point a domain (for example `art.example.com`) at the server's public IP address.
+2. Allow inbound TCP ports 80 and 443 on the server and in the VPS firewall. Leave ports 3000
+   and 5432 closed to the public.
+3. Run one of the installers below. Enter the public URL when asked, then open the private
+   first-login link it prints after the site is ready.
+
+### From an existing checkout
+
+```sh
+bash scripts/setup.sh
+```
+
+To skip the prompt, pass `https://art.example.com` as the first argument. An optional second
+argument sets the app's local port instead of `3000`. New installs default to managed Caddy;
+use `--external-proxy` before any other arguments to keep an existing reverse proxy. With an
+external proxy, forward the original host and HTTPS scheme to the app's local port and exclude
+`/admin/first-login/` requests from access logs.
+
+If Docker is missing, setup downloads and runs Docker's convenience installer from
+`https://get.docker.com` with elevated privileges. If it doesn't support your distribution,
+install Docker Engine, Compose and Buildx manually, then rerun setup. An existing Docker
+installation is not replaced. The first build downloads npm packages and Google Fonts for Next.js.
+
+Managed Caddy needs ports 80 and 443 to be free. If an existing reverse proxy uses them, run
+setup in external-proxy mode instead. Setup won't stop existing services.
+
+### From GitHub
+
+With `curl` and Git installed on your Linux server, run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/artsea-project/artsea-webapp/main/scripts/install.sh | sh
+```
+
+The bootstrap shallow-clones `main` into `${XDG_DATA_HOME:-$HOME/.local/share}/artsea` and runs
+setup, which prompts for your public HTTPS URL. Rerunning the command reuses that checkout; it
+does not pull updates. For unattended setup or an external proxy, use the existing-checkout
+command above.
+
+### Change the domain
+
+Point the new domain at the same server, edit `ARTSEA_PUBLIC_URL` in `.env.deploy`, and rerun
+`bash scripts/setup.sh`. With managed Caddy, the installer checks that trusted HTTPS works on the
+new domain before replacing the app container. If the check fails, the old domain continues to
+serve and you can rerun after fixing DNS or the firewall. With an external proxy, set up HTTPS
+for the new domain yourself before rerunning. Existing artist accounts and portfolio content are
+unchanged; sign in again on the new domain. The installer does not redirect the old domain.
+
+### First login and maintenance
+
+The app applies `npm run db:migrate` before starting. After Compose reports the app and database healthy,
+setup prints the private first-login link, or reports that the artist account already exists. If
+the app container is replaced before registration, rerun setup for a usable link.
+
+Run maintenance commands from the deployment directory (use `sudo docker` if required).
+Omit `-f docker-compose.caddy.yml` in external-proxy mode:
+
+```sh
+docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.caddy.yml ps
+docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.caddy.yml logs
+docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.caddy.yml exec app npm run auth:reset-password
+```
+
+Keep `.env.deploy` private and backed up: it includes the database credentials and identifies the
+Compose project and its volume. Back up PostgreSQL separately; it contains the portfolio, media,
+and artist account. Do not use `down --volumes` on a real installation.
