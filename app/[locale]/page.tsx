@@ -1,9 +1,20 @@
+import { connection } from "next/server"
+import { Suspense } from "react"
 import { getLocale, getTranslations } from "next-intl/server"
 
 import { BentoBox } from "@/components/bento/bento-box"
 import { getBentoData } from "@/lib/bento"
 
-export default async function Home() {
+export default function Home() {
+    return (
+        <Suspense fallback={null}>
+            <HomeContent />
+        </Suspense>
+    )
+}
+
+async function HomeContent() {
+    await connection()
     const t = await getTranslations("Home")
     const data = await getBentoData(await getLocale())
 

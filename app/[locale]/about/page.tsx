@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
+import { connection } from "next/server"
 import { useTranslations } from "next-intl"
 import { getLocale } from "next-intl/server"
 import { ArrowUpRight } from "lucide-react"
@@ -229,6 +230,7 @@ async function loadAbout(locale: Locale): Promise<[AboutProfile | null, ProfileL
 }
 
 async function AboutContent() {
+    await connection()
     const locale = await getLocale()
     const [profile, socialLinks] = await loadAbout(locale)
 
