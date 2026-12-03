@@ -50,3 +50,7 @@ trace.zip
 
 # ide
 .idea/
+
+# Local production setup
+.artsea-setup.lock
+.artsea-caddy/
