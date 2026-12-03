@@ -1,0 +1,42 @@
+services:
+    app:
+        build: .
+        init: true
+        restart: unless-stopped
+        depends_on:
+            postgres:
+                condition: service_healthy
+        environment:
+            ARTSEA_PUBLIC_URL: ${ARTSEA_PUBLIC_URL:?Set the public HTTPS origin}
+            DATABASE_URL: postgres://artsea:${ARTSEA_DB_PASSWORD:?Set a URL-safe database password}@postgres:5432/artsea
+        ports:
+            - "127.0.0.1:${ARTSEA_HTTP_PORT:-3000}:3000"
+        healthcheck:
+            test:
+                - CMD
+                - node
+                - -e
+                - fetch('http://127.0.0.1:3000/api/health/db').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+            interval: 5s
+            timeout: 4s
+            retries: 12
+            start_period: 30s
+
+    postgres:
+        image: postgres:16-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: artsea
+            POSTGRES_USER: artsea
+            POSTGRES_PASSWORD: ${ARTSEA_DB_PASSWORD:?Set a URL-safe database password}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: [CMD, pg_isready, -h, 127.0.0.1, -U, artsea, -d, artsea]
+            interval: 5s
+            timeout: 4s
+            retries: 12
+            start_period: 10s
+
+volumes:
+    postgres_data:
