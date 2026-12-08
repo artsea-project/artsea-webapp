@@ -1,6 +1,7 @@
 # Sourced by setup.sh. Never source the deployment env file as shell code.
 write_or_check_config() {
-    local origin=${1%/} port=$2 requested_mode=${3:-} password tmp
+    local origin port=$2 requested_mode=${3:-} password tmp
+    origin=$(normalize_origin "${1:-}")
 
     if [[ -e .env.deploy || -L .env.deploy ]]; then
         [[ -f .env.deploy && ! -L .env.deploy ]] || fail '.env.deploy must be a regular file.'
@@ -21,6 +22,7 @@ write_or_check_config() {
 
     if [[ -z $origin ]]; then
         origin=$(prompt_for_origin)
+        origin=$(normalize_origin "$origin")
     fi
     port=${port:-3000}
     deploy_proxy_mode=${requested_mode:-managed}
@@ -34,6 +36,13 @@ write_or_check_config() {
         "$origin" "$port" "$password" "$deploy_project" "$deploy_proxy_mode" >"$tmp"
     mv -- "$tmp" .env.deploy
     deploy_origin=$origin
+}
+
+normalize_origin() {
+    local origin=${1//[[:space:]]/}
+    origin=${origin,,}
+    [[ -z $origin || $origin == *://* ]] || origin=https://$origin
+    printf '%s\n' "${origin%/}"
 }
 
 prompt_for_origin() {
