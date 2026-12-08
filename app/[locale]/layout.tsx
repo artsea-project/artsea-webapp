@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { hasLocale, NextIntlClientProvider } from "next-intl"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
-import { connection } from "next/server"
 import { Suspense, type ReactNode } from "react"
 
 import Footer from "@/components/Footer"
@@ -29,9 +28,6 @@ interface PublicLayoutProps {
 export default async function PublicLayout({ children, params }: PublicLayoutProps) {
     const { locale } = await params
     if (!hasLocale(routing.locales, locale)) notFound()
-
-    // The portfolio is populated at runtime; image builds have no site database.
-    await connection()
 
     return (
         <HtmlShell lang={locale}>
